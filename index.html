@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Coset Group — Prospect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --g: #1B4332;
+      --g2: #2D6A4F;
+      --g3: #52B788;
+      --g4: #D8F3DC;
+      --amber: #F59E0B;
+      --red: #EF4444;
+      --bg: #F0F4F1;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --r: 16px;
+      --r2: 12px;
+      --tap: 52px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    /* ── LAYOUT ── */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: var(--g);
+      padding: 14px 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(0,0,0,.15);
+      position: relative;
+      z-index: 10;
+    }
+    .topbar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-badge {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,.15);
+      border: 1.5px solid rgba(255,255,255,.3);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: #fff;
+      letter-spacing: 0.5px;
+    }
+    .topbar-title { color: #fff; }
+    .topbar-title h1 { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .topbar-title p { font-size: 11px; opacity: .7; font-weight: 500; margin-top: 1px; }
+    .topbar-ref {
+      text-align: right;
+    }
+    .ref-id {
+      font-size: 11px; color: rgba(255,255,255,.6); font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .ref-val {
+      font-size: 13px; color: #fff; font-weight: 700;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-wrap {
+      background: var(--g);
+      padding: 0 20px 14px;
+      flex-shrink: 0;
+    }
+    .steps-track {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+      transition: all .25s;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .step-dot.done {
+      background: var(--g3); color: var(--g);
+    }
+    .step-dot.active {
+      background: #fff; color: var(--g);
+      box-shadow: 0 0 0 3px rgba(255,255,255,.25);
+    }
+    .step-dot.pending {
+      background: rgba(255,255,255,.15); color: rgba(255,255,255,.5);
+    }
+    .step-line {
+      flex: 1;
+      height: 2px;
+      background: rgba(255,255,255,.15);
+      transition: background .3s;
+    }
+    .step-line.filled { background: var(--g3); }
+    .steps-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+    .step-label {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: rgba(255,255,255,.5);
+      text-align: center;
+      flex: 1;
+      transition: color .25s;
+    }
+    .step-label.active { color: rgba(255,255,255,.95); }
+    .step-label.done { color: var(--g3); }
+
+    /* ── SCROLL AREA ── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 16px 0;
+    }
+
+    /* ── PAGES ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── SECTION TITLE ── */
+    .sec-title {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 16px;
+    }
+    .sec-icon {
+      width: 36px; height: 36px;
+      background: var(--g4);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .sec-text h2 { font-size: 16px; font-weight: 700; }
+    .sec-text p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+    /* ── FIELD ── */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .field label .req { color: var(--red); }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 13px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--r2);
+      font-size: 16px; /* prevents iOS zoom */
+      font-family: inherit;
+      font-weight: 500;
+      background: var(--card);
+      color: var(--text);
+      transition: border-color .2s, box-shadow .2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .field input::placeholder,
+    .field textarea::placeholder { color: #C0C8CC; font-weight: 400; }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--g2);
+      box-shadow: 0 0 0 3px rgba(45,106,79,.12);
+    }
+    .field input.err { border-color: var(--red); }
+    .field textarea { min-height: 90px; resize: none; line-height: 1.5; }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '▾';
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); pointer-events: none; font-size: 14px;
+    }
+    .select-wrap select { padding-right: 36px; cursor: pointer; }
+
+    /* ── PILL CHOOSER ── */
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill-item { cursor: pointer; }
+    .pill-item input { display: none; }
+    .pill-item span {
+      display: block;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      border-radius: 9999px;
+      background: var(--card);
+      color: var(--muted);
+      transition: all .2s;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .pill-item input:checked + span {
+      background: var(--g);
+      color: #fff;
+      border-color: var(--g);
+    }
+
+    /* ── CHIP GRID (checkboxes) ── */
+    .chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .chip-item { cursor: pointer; }
+    .chip-item input { display: none; }
+    .chip-item span {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 14px;
+      font-size: 14px; font-weight: 600;
+      border: 1.5px solid var(--border);
+      border-radius: var(--r2);
+      background: var(--card);
+      color: var(--muted);
+      transition: all .2s;
+      user-select: none;
+    }
+    .chip-item span::before {
+      content: '';
+      width: 18px; height: 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      flex-shrink: 0;
+      transition: all .2s;
+      background: var(--bg);
+    }
+    .chip-item input:checked + span {
+      background: var(--g4);
+      color: var(--g);
+      border-color: var(--g2);
+    }
+    .chip-item input:checked + span::before {
+      background: var(--g);
+      border-color: var(--g);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 11px;
+    }
+
+    /* ── PRIORITY CARDS ── */
+    .prio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .prio-item { cursor: pointer; }
+    .prio-item input { display: none; }
+    .prio-item span {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px;
+      padding: 14px 8px;
+      font-size: 13px; font-weight: 700;
+      border: 1.5px solid var(--border);
+      border-radius: var(--r2);
+      background: var(--card);
+      color: var(--muted);
+      transition: all .2s;
+      user-select: none;
+      text-align: center;
+    }
+    .prio-item span .prio-icon { font-size: 20px; }
+    .prio-low input:checked + span { background: #ECFDF5; color: #065F46; border-color: #34D399; }
+    .prio-med input:checked + span { background: #FFFBEB; color: #92400E; border-color: #F59E0B; }
+    .prio-hi input:checked + span  { background: #FEF2F2; color: #991B1B; border-color: #EF4444; }
+
+    /* ── FIELD ROW ── */
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      padding: 12px 16px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 -4px 16px rgba(0,0,0,.06);
+    }
+    .btn-back, .btn-next, .btn-save {
+      height: var(--tap);
+      border-radius: var(--r2);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all .2s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-back {
+      width: var(--tap);
+      flex-shrink: 0;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      font-size: 20px;
+    }
+    .btn-next {
+      flex: 1;
+      background: var(--g);
+      color: #fff;
+    }
+    .btn-next:active { transform: scale(.97); background: var(--g2); }
+    .btn-save {
+      flex: 1;
+      background: linear-gradient(135deg, var(--g2), var(--g));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(27,67,50,.3);
+    }
+    .btn-save:active { transform: scale(.97); }
+
+    /* ── SUCCESS SCREEN ── */
+    .success-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .success-screen.show { display: flex; }
+    .success-check {
+      width: 80px; height: 80px;
+      background: var(--g4);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+      margin-bottom: 20px;
+      animation: pop .4s cubic-bezier(.17,.67,.33,1.3) forwards;
+    }
+    @keyframes pop {
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .success-screen h2 { font-size: 22px; font-weight: 800; color: var(--g); margin-bottom: 6px; }
+    .success-screen p { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+    .recap-table {
+      width: 100%;
+      background: var(--card);
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+    .recap-row {
+      display: flex;
+      align-items: flex-start;
+      padding: 12px 16px;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .recap-row:last-child { border-bottom: none; }
+    .recap-k { color: var(--muted); font-weight: 600; flex-shrink: 0; width: 90px; }
+    .recap-v { font-weight: 600; color: var(--text); word-break: break-word; }
+    .action-btns { display: flex; gap: 10px; width: 100%; }
+    .btn-copy, .btn-new {
+      flex: 1;
+      height: 50px;
+      border-radius: var(--r2);
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-copy { background: var(--bg); color: var(--g); border: 1.5px solid var(--g); }
+    .btn-new  { background: var(--g); color: #fff; }
+    .btn-new:active, .btn-copy:active { transform: scale(.97); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 90px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: all .3s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── CARD WRAPPER ── */
+    .form-card {
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 18px 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .card-divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .helper-text { font-size: 11px; color: var(--muted); margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+
+    /* ── SAVED BADGE ── */
+    .saved-badge {
+      display: none;
+      position: fixed;
+      top: 16px; right: 16px;
+      background: var(--g3);
+      color: var(--g);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 100;
+      animation: fadeIn .3s;
+    }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; } }
+
+    /* ── PAGE INDICATOR ── */
+    .page-indicator {
+      text-align: center;
+      font-size: 11px;
+      color: rgba(255,255,255,.5);
+      font-weight: 600;
+      padding-bottom: 2px;
+      letter-spacing: .5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="topbar-badge">CG</div>
+      <div class="topbar-title">
+        <h1>Nouveau Prospect</h1>
+        <p>Coset Group</p>
+      </div>
+    </div>
+    <div class="topbar-ref">
+      <div class="ref-id">Fiche</div>
+      <div class="ref-val" id="ref-num">—</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="steps-track">
+      <div class="step-dot active" id="dot-0" onclick="goToStep(0)">1</div>
+      <div class="step-line" id="line-0"></div>
+      <div class="step-dot pending" id="dot-1" onclick="goToStep(1)">2</div>
+      <div class="step-line" id="line-1"></div>
+      <div class="step-dot pending" id="dot-2" onclick="goToStep(2)">3</div>
+      <div class="step-line" id="line-2"></div>
+      <div class="step-dot pending" id="dot-3" onclick="goToStep(3)">4</div>
+    </div>
+    <div class="steps-labels">
+      <span class="step-label active" id="label-0">Commercial</span>
+      <span class="step-label" id="label-1">Prospect</span>
+      <span class="step-label" id="label-2">Besoin</span>
+      <span class="step-label" id="label-3">Contexte</span>
+    </div>
+    <div class="page-indicator" id="page-indicator">Étape 1 sur 4</div>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div class="scroll-area" id="scroll-area">
+
+    <!-- PAGE 0 : COMMERCIAL -->
+    <div class="page active" id="page-0">
+      <div class="sec-title">
+        <div class="sec-icon">👤</div>
+        <div class="sec-text">
+          <h2>Informations commercial</h2>
+          <p>Qui enregistre ce prospect ?</p>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="field">
+          <label>Nom du commercial <span class="req">*</span></label>
+          <input id="com-nom" type="text" placeholder="Ex : Kouassi Ange" autocomplete="name" autocorrect="off">
+        </div>
+        <div class="field">
+          <label>Téléphone</label>
+          <input id="com-tel" type="tel" placeholder="+225 07 00 00 00 00" inputmode="tel">
+        </div>
+        <div class="field">
+          <label>Date de contact</label>
+          <input id="com-date" type="date">
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 1 : PROSPECT -->
+    <div class="page" id="page-1">
+      <div class="sec-title">
+        <div class="sec-icon">🏠</div>
+        <div class="sec-text">
+          <h2>Identité du prospect</h2>
+          <p>Informations personnelles</p>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="row">
+          <div class="field">
+            <label>Nom <span class="req">*</span></label>
+            <input id="p-nom" type="text" placeholder="Nom" autocorrect="off">
+          </div>
+          <div class="field">
+            <label>Prénoms <span class="req">*</span></label>
+            <input id="p-prenom" type="text" placeholder="Prénoms" autocorrect="off">
+          </div>
+        </div>
+        <div class="field">
+          <label>Téléphone principal <span class="req">*</span></label>
+          <input id="p-tel1" type="tel" placeholder="+225 07 00 00 00 00" inputmode="tel">
+        </div>
+        <div class="field">
+          <label>Téléphone 2</label>
+          <input id="p-tel2" type="tel" placeholder="+225 05 00 00 00 00" inputmode="tel">
+        </div>
+        <div class="field">
+          <label>E-mail</label>
+          <input id="p-email" type="email" placeholder="email@exemple.com" inputmode="email">
+        </div>
+        <div class="field">
+          <label>Profession</label>
+          <input id="p-metier" type="text" placeholder="Ex : Commerçant, Cadre, Fonctionnaire...">
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="sec-title" style="margin-bottom:12px">
+          <div class="sec-icon" style="width:28px;height:28px;font-size:14px;">📍</div>
+          <div class="sec-text"><h2 style="font-size:14px;">Localisation actuelle</h2></div>
+        </div>
+        <div class="field">
+          <label>Commune</label>
+          <input id="p-commune" type="text" placeholder="Ex : Cocody, Plateau...">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Quartier</label>
+            <input id="p-quartier" type="text" placeholder="Ex : Angré 8e">
+          </div>
+          <div class="field">
+            <label>Ville</label>
+            <input id="p-ville" type="text" placeholder="Abidjan">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="field">
+          <label>Profil du prospect</label>
+          <div class="pill-group">
+            <label class="pill-item"><input type="radio" name="profil" value="Acheteur"><span>🛒 Acheteur</span></label>
+            <label class="pill-item"><input type="radio" name="profil" value="Vendeur"><span>💰 Vendeur</span></label>
+            <label class="pill-item"><input type="radio" name="profil" value="Locataire"><span>🔑 Locataire</span></label>
+            <label class="pill-item"><input type="radio" name="profil" value="Propriétaire bailleur"><span>🏘️ Bailleur</span></label>
+            <label class="pill-item"><input type="radio" name="profil" value="Investisseur"><span>📈 Investisseur</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 2 : BESOIN -->
+    <div class="page" id="page-2">
+      <div class="sec-title">
+        <div class="sec-icon">🔍</div>
+        <div class="sec-text">
+          <h2>Besoin immobilier</h2>
+          <p>Ce que recherche le prospect</p>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="field">
+          <label>Type(s) de bien recherché</label>
+          <div class="chip-grid">
+            <label class="chip-item"><input type="checkbox" value="Villa"><span>Villa</span></label>
+            <label class="chip-item"><input type="checkbox" value="Appartement"><span>Appartement</span></label>
+            <label class="chip-item"><input type="checkbox" value="Terrain nu"><span>Terrain nu</span></label>
+            <label class="chip-item"><input type="checkbox" value="Immeuble"><span>Immeuble</span></label>
+            <label class="chip-item"><input type="checkbox" value="Local commercial"><span>Local comm.</span></label>
+            <label class="chip-item"><input type="checkbox" value="Bureau"><span>Bureau</span></label>
+            <label class="chip-item"><input type="checkbox" value="Entrepôt"><span>Entrepôt</span></label>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="field">
+          <label>Type d'opération</label>
+          <div class="pill-group">
+            <label class="pill-item"><input type="radio" name="ope" value="Achat"><span>Achat</span></label>
+            <label class="pill-item"><input type="radio" name="ope" value="Vente"><span>Vente</span></label>
+            <label class="pill-item"><input type="radio" name="ope" value="Location"><span>Location</span></label>
+            <label class="pill-item"><input type="radio" name="ope" value="Location-vente"><span>Loc-Vente</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="field">
+          <label>Budget (FCFA)</label>
+          <input id="budget" type="text" placeholder="Ex : 30 000 000" inputmode="numeric">
+          <div class="helper-text">💡 Entrez le montant approximatif</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Superficie (m²)</label>
+            <input id="superficie" type="text" placeholder="Ex : 150" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label>Délai souhaité</label>
+            <div class="select-wrap">
+              <select id="delai">
+                <option value="">— Choisir —</option>
+                <option>Immédiat (–1 mois)</option>
+                <option>Court (1–3 mois)</option>
+                <option>Moyen (3–6 mois)</option>
+                <option>Long (+6 mois)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Zone(s) géographique(s) visée(s)</label>
+          <input id="zone" type="text" placeholder="Ex : Bingerville, Riviera, Bassam...">
+        </div>
+        <div class="field">
+          <label>Critères spécifiques</label>
+          <textarea id="criteres" placeholder="Nombre de pièces, gardiennage, clôture, TF, proximité école..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 3 : CONTEXTE -->
+    <div class="page" id="page-3">
+      <div class="sec-title">
+        <div class="sec-icon">⚡</div>
+        <div class="sec-text">
+          <h2>Contexte & Qualification</h2>
+          <p>Urgence et observations</p>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="field">
+          <label>Source du contact</label>
+          <div class="pill-group">
+            <label class="pill-item"><input type="radio" name="source" value="Terrain"><span>🚶 Terrain</span></label>
+            <label class="pill-item"><input type="radio" name="source" value="Bouche-à-oreille"><span>🗣️ B. à oreille</span></label>
+            <label class="pill-item"><input type="radio" name="source" value="Réseaux sociaux"><span>📱 RS</span></label>
+            <label class="pill-item"><input type="radio" name="source" value="Site web"><span>🌐 Site web</span></label>
+            <label class="pill-item"><input type="radio" name="source" value="Appel entrant"><span>📞 Appel</span></label>
+            <label class="pill-item"><input type="radio" name="source" value="Recommandation"><span>⭐ Reco.</span></label>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="field">
+          <label>Priorité / urgence</label>
+          <div class="prio-grid">
+            <label class="prio-item prio-low"><input type="radio" name="priorite" value="Faible">
+              <span><span class="prio-icon">🟢</span>Faible</span></label>
+            <label class="prio-item prio-med"><input type="radio" name="priorite" value="Modérée">
+              <span><span class="prio-icon">🟡</span>Modérée</span></label>
+            <label class="prio-item prio-hi"><input type="radio" name="priorite" value="Urgente">
+              <span><span class="prio-icon">🔴</span>Urgente</span></label>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="field">
+          <label>Mode de financement</label>
+          <div class="pill-group">
+            <label class="pill-item"><input type="radio" name="financement" value="Cash"><span>💵 Cash</span></label>
+            <label class="pill-item"><input type="radio" name="financement" value="Crédit bancaire"><span>🏦 Crédit</span></label>
+            <label class="pill-item"><input type="radio" name="financement" value="Mixte"><span>🔄 Mixte</span></label>
+            <label class="pill-item"><input type="radio" name="financement" value="Non précisé"><span>❓ N/A</span></label>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="field">
+          <label>Remarques / observations</label>
+          <textarea id="remarques" placeholder="Informations utiles du premier contact..." style="min-height:110px;"></textarea>
+        </div>
+      </div>
+      <div style="height:8px;"></div>
+    </div>
+
+    <!-- SUCCESS PAGE -->
+    <div class="success-screen" id="success-screen">
+      <div class="success-check">✅</div>
+      <h2 id="success-name">Prospect enregistré !</h2>
+      <p id="success-sub">Fiche sauvegardée avec succès</p>
+      <div class="recap-table" id="recap-table"></div>
+      <div class="action-btns">
+        <button class="btn-copy" onclick="copyData()">📋 Copier</button>
+        <button class="btn-new" onclick="resetAll()">＋ Nouveau</button>
+      </div>
+      <div style="height:24px;"></div>
+    </div>
+
+  </div><!-- end scroll-area -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottom-nav">
+    <button class="btn-back" id="btn-back" onclick="prevStep()" style="display:none;">←</button>
+    <button class="btn-next" id="btn-next" onclick="nextStep()">Suivant →</button>
+    <button class="btn-save" id="btn-save" onclick="enregistrer()" style="display:none;">💾 Enregistrer</button>
+  </div>
+
+</div><!-- end app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STEPS = 4;
+  let current = 0;
+
+  // Init date + ref
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2,'0');
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const yy = today.getFullYear();
+  const ref = 'CG-' + Math.floor(1000 + Math.random()*9000);
+  document.getElementById('ref-num').textContent = ref;
+  // Pre-fill today's date
+  document.getElementById('com-date').value = `${yy}-${mm}-${dd}`;
+
+  function updateProgress() {
+    for (let i = 0; i < STEPS; i++) {
+      const dot = document.getElementById('dot-' + i);
+      const label = document.getElementById('label-' + i);
+      dot.className = 'step-dot ' + (i < current ? 'done' : i === current ? 'active' : 'pending');
+      dot.textContent = i < current ? '✓' : i + 1;
+      label.className = 'step-label ' + (i < current ? 'done' : i === current ? 'active' : '');
+      if (i < STEPS - 1) {
+        const line = document.getElementById('line-' + i);
+        line.className = 'step-line ' + (i < current ? 'filled' : '');
+      }
+    }
+    document.getElementById('page-indicator').textContent = `Étape ${current + 1} sur ${STEPS}`;
+
+    // Buttons
+    const back = document.getElementById('btn-back');
+    const next = document.getElementById('btn-next');
+    const save = document.getElementById('btn-save');
+    back.style.display = current > 0 ? 'flex' : 'none';
+    next.style.display = current < STEPS - 1 ? 'flex' : 'none';
+    save.style.display = current === STEPS - 1 ? 'flex' : 'none';
+  }
+
+  function showPage(n) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + n)?.classList.add('active');
+    document.getElementById('scroll-area').scrollTop = 0;
+  }
+
+  function validate(step) {
+    if (step === 0) {
+      const com = document.getElementById('com-nom').value.trim();
+      if (!com) { showToast('⚠️ Saisissez le nom du commercial'); highlight('com-nom'); return false; }
+    }
+    if (step === 1) {
+      const nom = document.getElementById('p-nom').value.trim();
+      const prenom = document.getElementById('p-prenom').value.trim();
+      const tel = document.getElementById('p-tel1').value.trim();
+      if (!nom) { showToast('⚠️ Nom du prospect requis'); highlight('p-nom'); return false; }
+      if (!prenom) { showToast('⚠️ Prénoms requis'); highlight('p-prenom'); return false; }
+      if (!tel) { showToast('⚠️ Téléphone principal requis'); highlight('p-tel1'); return false; }
+    }
+    return true;
+  }
+
+  function highlight(id) {
+    const el = document.getElementById(id);
+    el?.classList.add('err');
+    el?.focus();
+    setTimeout(() => el?.classList.remove('err'), 2000);
+  }
+
+  function nextStep() {
+    if (!validate(current)) return;
+    if (current < STEPS - 1) {
+      current++;
+      showPage(current);
+      updateProgress();
+    }
+  }
+
+  function prevStep() {
+    if (current > 0) {
+      current--;
+      showPage(current);
+      updateProgress();
+    }
+  }
+
+  function goToStep(n) {
+    if (n <= current) {
+      current = n;
+      showPage(n);
+      updateProgress();
+    }
+  }
+
+  function getRadio(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : '—';
+  }
+
+  function getCheckboxes() {
+    const els = document.querySelectorAll('.chip-item input:checked');
+    const vals = Array.from(els).map(e => e.value);
+    return vals.length ? vals.join(', ') : '—';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function enregistrer() {
+    if (!validate(0) || !validate(1)) {
+      current = 0; showPage(0); updateProgress();
+      return;
+    }
+
+    const nom = document.getElementById('p-nom').value.trim();
+    const prenom = document.getElementById('p-prenom').value.trim();
+    const com = document.getElementById('com-nom').value.trim();
+    const dateVal = document.getElementById('com-date').value || `${dd}/${mm}/${yy}`;
+
+    const data = [
+      ['Référence', ref],
+      ['Date', dateVal],
+      ['Commercial', com],
+      ['Prospect', `${prenom} ${nom}`],
+      ['Téléphone', document.getElementById('p-tel1').value || '—'],
+      ['E-mail', document.getElementById('p-email').value || '—'],
+      ['Localisation', [document.getElementById('p-quartier').value, document.getElementById('p-commune').value, document.getElementById('p-ville').value].filter(Boolean).join(', ') || '—'],
+      ['Profil', getRadio('profil')],
+      ['Bien(s)', getCheckboxes()],
+      ['Opération', getRadio('ope')],
+      ['Budget', document.getElementById('budget').value || '—'],
+      ['Superficie', document.getElementById('superficie').value ? document.getElementById('superficie').value + ' m²' : '—'],
+      ['Délai', document.getElementById('delai').value || '—'],
+      ['Zone', document.getElementById('zone').value || '—'],
+      ['Source', getRadio('source')],
+      ['Priorité', getRadio('priorite')],
+      ['Financement', getRadio('financement')],
+    ];
+
+    // Store for copy
+    window._lastData = data;
+
+    // Build recap table
+    const table = document.getElementById('recap-table');
+    table.innerHTML = data.map(([k,v]) =>
+      `<div class="recap-row"><span class="recap-k">${k}</span><span class="recap-v">${v}</span></div>`
+    ).join('');
+
+    // Show success screen
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('success-screen').classList.add('show');
+    document.getElementById('bottom-nav').style.display = 'none';
+    document.getElementById('success-name').textContent = `${prenom} ${nom}`;
+    document.getElementById('success-sub').textContent = `${ref} · ${dateVal}`;
+
+    // Scroll to top
+    document.getElementById('scroll-area').scrollTop = 0;
+
+    // Save to localStorage (offline-friendly)
+    try {
+      const saved = JSON.parse(localStorage.getItem('coset_prospects') || '[]');
+      saved.push(Object.fromEntries(data));
+      localStorage.setItem('coset_prospects', JSON.stringify(saved));
+    } catch(e) {}
+  }
+
+  function copyData() {
+    if (!window._lastData) return;
+    const text = window._lastData.map(([k,v]) => `${k}: ${v}`).join('\n');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => showToast('✅ Copié dans le presse-papier'));
+    } else {
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('✅ Copié !');
+    }
+  }
+
+  function resetAll() {
+    document.querySelectorAll('input:not([type=date]), textarea, select').forEach(el => {
+      if (el.type === 'radio' || el.type === 'checkbox') el.checked = false;
+      else el.value = '';
+    });
+    document.getElementById('com-date').value = `${yy}-${mm}-${dd}`;
+    document.getElementById('ref-num').textContent = 'CG-' + Math.floor(1000 + Math.random()*9000);
+    document.getElementById('success-screen').classList.remove('show');
+    document.getElementById('bottom-nav').style.display = 'flex';
+    current = 0;
+    showPage(0);
+    updateProgress();
+  }
+
+  // Init
+  updateProgress();
+</script>
+
+</body>
+</html>
